@@ -14,12 +14,17 @@ class HierarchyPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(loc.translate('hierarchy_title'))),
-      body: ListView(
-        padding: const EdgeInsets.all(24.0),
-        children: [
-          _buildHierarchyTable(context),
-          const SizedBox(height: 24),
-        ],
+      // UPGRADE.md Phase 1 — the AppBar covers the top inset; this
+      // keeps the list clear of the bottom gesture bar.
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(24.0),
+          children: [
+            _buildHierarchyTable(context),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }

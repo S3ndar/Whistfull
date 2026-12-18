@@ -55,16 +55,20 @@ android {
 
     defaultConfig {
         applicationId = "be.quest.whistly"
-        // NOTE: `flutter build` reverted a previously pinned `minSdk = 23` to this
-        // inherited value. Inherited is safe today (Flutter's floor clears Google
-        // Mobile Ads' minSdk 23), but it means the minimum Android version — and
-        // your device reach on Play — moves with the Flutter version. Pin it
-        // deliberately before the first release.
-        minSdk = flutter.minSdkVersion
-        // TODO: confirm Play's current targetSdk requirement for NEW apps before
-        // the first upload — it rises roughly annually. Unlike compileSdk,
-        // raising targetSdk changes runtime behaviour, so test after bumping.
-        targetSdk = 35
+        // UPGRADE.md Phase 1 — pinned so it only moves deliberately, not
+        // silently with whatever Flutter version builds the app. 23 is
+        // Google Mobile Ads' own floor; `flutter build` had previously
+        // reverted an earlier pin of this back to `flutter.minSdkVersion`
+        // (see git history), so re-check after any `flutter build` that
+        // this line is still here.
+        minSdk = 23
+        // UPGRADE.md Phase 1 — Play has rejected new app uploads below
+        // API 36 since 2026-08-31. This is the one mandatory line in
+        // that document; raising targetSdk changes runtime behaviour
+        // (Android enforces edge-to-edge from here on, non-optionally
+        // from Android 16), which is why the rest of Phase 1 is a
+        // SafeArea audit across every screen, not just this number.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

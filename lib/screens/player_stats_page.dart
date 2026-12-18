@@ -82,7 +82,12 @@ class PlayerStatsPage extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      // UPGRADE.md Phase 1 — the AppBar covers the top inset; this
+      // keeps the bottom of the scrolling content clear of the
+      // gesture bar.
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -209,6 +214,7 @@ class PlayerStatsPage extends StatelessWidget {
                   ),
             const SizedBox(height: 40),
           ],
+        ),
         ),
       ),
     );
