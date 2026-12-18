@@ -38,7 +38,11 @@ class GameHistoryDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(loc.translate('game_recap'))),
-      body: Column(
+      // UPGRADE.md Phase 1 — the AppBar covers the top inset; this
+      // keeps the round list clear of the bottom gesture bar.
+      body: SafeArea(
+        top: false,
+        child: Column(
         children: [
           Container(
             width: double.infinity,
@@ -98,6 +102,7 @@ class GameHistoryDetailPage extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

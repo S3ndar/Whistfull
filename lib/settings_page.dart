@@ -21,7 +21,11 @@ class SettingsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(loc.translate('settings_title'))),
-      body: ListView(
+      // UPGRADE.md Phase 1 — the AppBar covers the top inset; this
+      // keeps the bottom of the scrolling list clear of the gesture bar.
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: EdgeInsets.zero,
         children: [
           Padding(
@@ -170,6 +174,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 40),
         ],
+        ),
       ),
     );
   }
