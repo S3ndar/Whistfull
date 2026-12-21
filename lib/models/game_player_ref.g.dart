@@ -8,18 +8,23 @@ part of 'game_player_ref.dart';
 
 class GamePlayerRefAdapter extends TypeAdapter<GamePlayerRef> {
   @override
-  final int typeId = 3;
+  final typeId = 3;
 
   @override
   GamePlayerRef read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
-    return GamePlayerRef(
-      id: fields[0] as String,
-      name: fields[1] as String,
-    );
+    dynamic field0, field1;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        default:
+          reader.read();
+      }
+    }
+    return GamePlayerRef(id: field0 as String, name: field1 as String);
   }
 
   @override

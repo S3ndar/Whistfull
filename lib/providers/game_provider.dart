@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:whistly/models/game.dart';
 import 'package:whistly/models/game_player_ref.dart';
 import 'package:whistly/models/player.dart';

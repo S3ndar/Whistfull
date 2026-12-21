@@ -41,6 +41,13 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # UPGRADE.md Phase 4: this script deliberately keeps importing
+    # package:hive/hive.dart (the pre-hive_ce package), since it exists to
+    # reproduce test/fixtures/legacy_hive_box/*.hive against that exact
+    # old dependency if the model schema ever changes. hive is no longer
+    # in pubspec.yaml, so this import can't resolve — add it back
+    # temporarily (dev-only) to actually run the script.
+    - tool/**
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
