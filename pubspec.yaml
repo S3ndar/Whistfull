@@ -34,8 +34,21 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  hive: ^2.2.3
-  hive_flutter: ^1.1.0
+  # UPGRADE.md Phase 4 — hive/hive_flutter 2.x are unmaintained (last
+  # released 2022/2023). hive_ce is the community continuation. It is a
+  # different package name, not a transparent drop-in: hive_ce does ship
+  # package:hive_ce/hive.dart as a compat re-export, but that only
+  # resolves `import 'package:hive_ce/hive.dart'` — it can't make
+  # `import 'package:hive/hive.dart'` resolve, since that references a
+  # literal package named `hive`, which no longer exists in the
+  # dependency graph at all. Every such import across lib/ and test/ was
+  # changed to package:hive_ce/hive_ce.dart (and hive_flutter's
+  # equivalent to package:hive_ce_flutter/hive_ce_flutter.dart). The
+  # on-disk wire format and @HiveType/@HiveField annotations are
+  # unchanged, proven against this repo's actual pre-migration box files
+  # by test/hive_ce_migration_fixture_test.dart, not assumed.
+  hive_ce: ^2.25.1
+  hive_ce_flutter: ^2.6.2
   provider: ^6.1.5+1
   # 0.20.x: DateFormat (the only intl API used here) is unchanged; the
   # breaking changes were removals of deprecated locale helpers.
@@ -62,28 +75,19 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  build_runner: ^2.4.13
-  # PLAN.md B6: this pins analyzer 3.4.0, while the SDK this project builds
-  # against is on the 3.13.0 language version — a mismatch `dart run
-  # build_runner build` reports on every run ("Your current `analyzer`
-  # version may not fully support your current SDK version"). It has stayed
-  # workable so far (one real cost so far: `game_provider.dart` carries a
-  # `// ignore: use_null_aware_elements` because that syntax doesn't parse
-  # under 3.4.0's analyzer), but will resurface and may not stay workable at
-  # the next SDK/hive_generator upgrade — check both together.
-  # PINNED AND STUCK: hive_generator 2.0.1 (last published Aug 2023) requires
-  # analyzer <7.0.0, which holds analyzer, build_runner, source_gen and
-  # dart_style at old versions for the whole project. It only affects codegen,
-  # never the shipped app. Escaping it means migrating to the community fork
-  # (hive_ce + hive_ce_generator) and regenerating the adapters — worth doing,
-  # but not before release.
-  # UPGRADE.md Phase 3 targeted build_runner 2.17.1 — confirmed via
-  # `flutter pub upgrade` that this pin is the actual wall: build_runner
-  # resolves to 2.4.13 (analyzer 6.4.1) with the constraint set as loose
-  # as `any`, because every build_runner >=2.4.14 needs analyzer >=7.0.0+.
-  # Moving it is Phase 4's job (the hive_ce_generator swap above), not a
-  # pubspec.yaml edit.
-  hive_generator: ^2.0.1
+  # UPGRADE.md Phase 4 unstuck this: build_runner was pinned at ^2.4.13
+  # (PLAN.md B6 / Phase 3's own note) purely because hive_generator 2.0.1
+  # required analyzer <7.0.0, which held build_runner, analyzer, source_gen
+  # and dart_style at old versions project-wide. hive_ce_generator has no
+  # such ceiling (analyzer ^14.0.0), so build_runner now tracks its real
+  # latest.
+  build_runner: ^2.17.1
+  # The community continuation of hive_generator 2.0.1 (last published Aug
+  # 2023, analyzer-pinned — see history for the prior "PINNED AND STUCK"
+  # note this replaces). Still uses the same @HiveType/@HiveField
+  # annotations as the old generator; `.g.dart` adapter output format is
+  # unaffected per test/hive_ce_migration_fixture_test.dart.
+  hive_ce_generator: ^1.12.2
   flutter_launcher_icons: ^0.14.1
   flutter_native_splash: ^2.4.1
 

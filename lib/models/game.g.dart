@@ -8,25 +8,58 @@ part of 'game.dart';
 
 class GameAdapter extends TypeAdapter<Game> {
   @override
-  final int typeId = 1;
+  final typeId = 1;
 
   @override
   Game read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0,
+        field1,
+        field2,
+        field3,
+        field4,
+        field5,
+        field6,
+        field7,
+        field8,
+        field9;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        case 8:
+          field8 = reader.read();
+        case 9:
+          field9 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return Game(
-      id: fields[0] as String,
-      dateStarted: fields[1] as DateTime,
-      playerRefs: (fields[9] as List?)?.cast<GamePlayerRef>(),
-      rounds: (fields[3] as List?)?.cast<Round>(),
-      totalScores: (fields[4] as Map?)?.cast<String, int>(),
-      pointMultiplier: fields[5] as int,
-      scoringSnapshot: (fields[6] as Map?)?.cast<String, int>(),
-      dateEnded: fields[7] as DateTime?,
-      isComplete: fields[8] as bool,
-    )..legacyPlayers = (fields[2] as List?)?.cast<Player>();
+      id: field0 as String,
+      dateStarted: field1 as DateTime,
+      playerRefs: (field9 as List?)?.cast<GamePlayerRef>(),
+      rounds: (field3 as List?)?.cast<Round>(),
+      totalScores: (field4 as Map?)?.cast<String, int>(),
+      pointMultiplier: field5 == null ? 1 : (field5 as num).toInt(),
+      scoringSnapshot: (field6 as Map?)?.cast<String, int>(),
+      dateEnded: field7 as DateTime?,
+      isComplete: field8 == null ? false : field8 as bool,
+    )..legacyPlayers = (field2 as List?)?.cast<Player>();
   }
 
   @override
