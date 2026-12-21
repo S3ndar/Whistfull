@@ -19,11 +19,12 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    // 8.12.1+ required by package_info_plus 9.x. Gradle 8.14 (see
-    // gradle/wrapper/gradle-wrapper.properties) and Kotlin 2.2.20 below
-    // already clear that release's other floors.
-    id("com.android.application") version "8.12.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
+    // UPGRADE.md Phase 2 — AGP 9.1.1 / Kotlin 2.4.10 is Flutter 3.50's
+    // documented minimum pairing with Gradle 9.3.1 (gradle-wrapper.properties).
+    // Do not jump to AGP 9.4/9.5 (needs Gradle 9.6.0, a second moving part
+    // for no benefit) or AGP 10 (Flutter 3.50 doesn't support it at all).
+    id("com.android.application") version "9.1.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.4.10" apply false
 }
 
 include(":app")
