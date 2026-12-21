@@ -455,9 +455,16 @@ class WhistlyTabItem {
   const WhistlyTabItem({required this.icon, required this.label, this.showDot = false});
 }
 
-/// A four-card-trick logo mark — a 2x2 grid of cream card faces on an ink
-/// field, one suit per cell, reading ♠ ♥ / ♦ ♣ (spec §4). Below 36px, spec
-/// calls for a single accent-filled square with a cream heart instead.
+/// A four-card-trick logo mark — a 2x2 grid of cream card faces, one suit
+/// per cell, reading ♠ ♥ / ♦ ♣ (spec §4). Below 36px, spec calls for a
+/// single accent-filled square with a cream heart instead.
+///
+/// The field between the four cards is transparent, not a solid ink
+/// background — a solid ink square reads as a plain black box wherever the
+/// mark gets cropped (a tight bounding box, a circular mask, a narrow
+/// lockup). Transparent gaps mean only the cream card faces (the actual
+/// mark) ever show; whatever's cut off is cut off cleanly instead of
+/// leaving black behind.
 class WhistlyLogoMark extends StatelessWidget {
   final double size;
   const WhistlyLogoMark({super.key, this.size = 60});
@@ -493,7 +500,6 @@ class WhistlyLogoMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      color: ink,
       padding: EdgeInsets.all(gutter),
       child: GridView.count(
         crossAxisCount: 2,

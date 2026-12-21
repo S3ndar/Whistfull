@@ -101,7 +101,7 @@ void main() {
   // GameProvider.totalScores, and the MOST RECENT round's delta band
   // against that round's own scoreDeltas — both read left-to-right in
   // game.players (seating) order, exactly as PlayerColumns renders them.
-  void verifyScoresheet(WidgetTester tester, {required bool checkLastRoundDelta}) {
+  Future<void> verifyScoresheet(WidgetTester tester, {required bool checkLastRoundDelta}) async {
     expect(tester.takeException(), isNull);
 
     final game = gameProvider.activeGame!;
@@ -128,10 +128,18 @@ void main() {
     final sum = round.scoreDeltas.values.fold<int>(0, (a, b) => a + b);
     expect(sum, 0, reason: 'Round deltas must sum to zero: ${round.scoreDeltas}');
 
-    // The most recent round is the SECOND PlayerColumns instance (index
-    // 1): header first, then the newest round's delta band (the round
-    // list is newest-first).
-    final deltaBand = columnsFinders.at(1);
+    // The delta band is hidden until its round card is tapped open (the
+    // card accordion added after ALTERATIONS.md E3). The round list is
+    // newest-first, so the most recent round's card is always the first
+    // one in the tree — tap it open before reading its deltas below.
+    final newestRoundRow = find.ancestor(of: find.byType(AnimatedSize), matching: find.byType(InkWell)).first;
+    await tester.tap(newestRoundRow);
+    await tester.pumpAndSettle();
+
+    // The most recent round's delta band is now the SECOND PlayerColumns
+    // instance (index 1): header first, then the newest round's now-
+    // expanded delta band.
+    final deltaBand = find.byType(PlayerColumns).at(1);
     for (final player in game.players) {
       final delta = round.scoreDeltas[player.id] ?? 0;
       final expectedText = delta == 0 ? '·' : (delta > 0 ? '+$delta' : '$delta');
@@ -141,11 +149,16 @@ void main() {
         reason: 'Delta cell for ${player.name} should show $expectedText',
       );
     }
+
+    // Collapse it again so the next round added starts from the same
+    // all-collapsed state this test began with.
+    await tester.tap(newestRoundRow);
+    await tester.pumpAndSettle();
   }
 
   testWidgets('a full game through every contract type renders correctly at every step', (tester) async {
     await pumpActiveGame(tester);
-    verifyScoresheet(tester, checkLastRoundDelta: false);
+    await verifyScoresheet(tester, checkLastRoundDelta: false);
 
     // 1. Ask & Join — p1 + p2 vs p3/p4, bid 8, took 10 (success, margin 2)
     await tester.runAsync(() async {
@@ -160,7 +173,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 2. Trull — p2 + p3, bid 9, took 9 (success, no margin)
     await tester.runAsync(() async {
@@ -175,7 +188,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 3. Solo — p3, bid 5, took 3 (failure)
     await tester.runAsync(() async {
@@ -189,7 +202,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 4. Abondance — p4, bid 9, took 11 (success, margin 2)
     await tester.runAsync(() async {
@@ -203,7 +216,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 5. Miserie, 1 player — p1 fails alone.
     await tester.runAsync(() async {
@@ -217,7 +230,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 6. Open Miserie, 2 players — p2 succeeds, p3 fails (independent
     // outcomes — this is C1.1's "round.success is not a per-player
@@ -235,7 +248,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
 
     // 7. Solo Slim — p4 takes all 13 alone.
     await tester.runAsync(() async {
@@ -249,7 +262,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
     // The crown should now show for p4 (Dries) — D1/D3 live end to end.
     expect(gameProvider.soloSlimsByPlayer['p4']?.length, 1);
 
@@ -258,7 +271,7 @@ void main() {
       gameProvider.addPassRound();
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
     expect(gameProvider.pointMultiplier, 2);
 
     // 9. Ask & Join again, now doubled by the pending Rondpas multiplier.
@@ -275,7 +288,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    verifyScoresheet(tester, checkLastRoundDelta: true);
+    await verifyScoresheet(tester, checkLastRoundDelta: true);
     expect(gameProvider.activeGame!.rounds.length, beforeMultiplierRound + 1);
     expect(gameProvider.pointMultiplier, 1, reason: 'multiplier resets after being consumed');
 

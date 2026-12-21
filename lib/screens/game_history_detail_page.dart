@@ -12,10 +12,21 @@ import 'package:whistly/stats/stats_panel.dart';
 import 'package:whistly/stats/crown_badge.dart';
 import 'package:whistly/widgets/player_columns.dart';
 
-class GameHistoryDetailPage extends StatelessWidget {
+class GameHistoryDetailPage extends StatefulWidget {
   final Game game;
 
   const GameHistoryDetailPage({super.key, required this.game});
+
+  @override
+  State<GameHistoryDetailPage> createState() => _GameHistoryDetailPageState();
+}
+
+class _GameHistoryDetailPageState extends State<GameHistoryDetailPage> {
+  Game get game => widget.game;
+  // Which round card is expanded, same accordion behaviour (and the same
+  // reasoning for living here rather than on the row itself) as
+  // active_game_page.dart's _ActiveGamePageState._expandedRoundIndex.
+  int? _expandedRoundIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +108,15 @@ class GameHistoryDetailPage extends StatelessWidget {
                 // E4 — the round list's columns follow game.players
                 // (seating order), not `ranked`, so each delta stays
                 // under the name it belongs to round by round.
-                return _HistoricalRoundRow(round: round, roundNumber: index + 1, players: players);
+                return _HistoricalRoundRow(
+                  round: round,
+                  roundNumber: index + 1,
+                  players: players,
+                  expanded: _expandedRoundIndex == index,
+                  onTap: () => setState(() {
+                    _expandedRoundIndex = _expandedRoundIndex == index ? null : index;
+                  }),
+                );
               },
             ),
           ),
@@ -165,15 +184,23 @@ class _HistoryHeaderCell extends StatelessWidget {
   }
 }
 
-/// E4 — the same meta band / delta band split as
+/// E4 — the same collapsed-meta-band / expandable-result split as
 /// active_game_page.dart's `_RoundRow`, through the same
 /// `PlayerColumns`, in `game.players` (seating) order.
 class _HistoricalRoundRow extends StatelessWidget {
   final Round round;
   final int roundNumber;
   final List<GamePlayerRef> players;
+  final bool expanded;
+  final VoidCallback onTap;
 
-  const _HistoricalRoundRow({required this.round, required this.roundNumber, required this.players});
+  const _HistoricalRoundRow({
+    required this.round,
+    required this.roundNumber,
+    required this.players,
+    required this.expanded,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -183,16 +210,55 @@ class _HistoricalRoundRow extends StatelessWidget {
     // No horizontal padding here — StatsPanel already insets its whole
     // roundsView (this row's only caller) by 22px; see the matching
     // comment on active_game_page.dart's _RoundRow.
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
+            child: _buildMetaBand(loc, colors),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _buildExpandedContent(loc, colors),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExpandedContent(LocalizationProvider loc, AppSemanticColors colors) {
+    if (round.contractType == 'Pass') {
+      return PlayerColumns(cells: _deltaCells(colors));
+    }
+
+    final partner = round.partnerId != null
+        ? players.firstWhere((p) => p.id == round.partnerId, orElse: () => players.first)
+        : null;
+    final isMiserie = round.contractType == 'Miserie' || round.contractType == 'Open Miserie';
+    final overallSuccess = isMiserie && partner != null
+        ? (round.scoreDeltas[round.declarerId] ?? 0) > 0 && (round.scoreDeltas[round.partnerId] ?? 0) > 0
+        : round.success;
+
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
-          child: _buildMetaBand(loc, colors),
+        Align(
+          alignment: Alignment.centerRight,
+          child: WhistlyResultBadge(
+            achieved: overallSuccess,
+            achievedLabel: loc.translate('setup_succeeded'),
+            failedLabel: loc.translate('setup_failed'),
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: PlayerColumns(cells: _deltaCells(colors)),
-        ),
+        const SizedBox(height: 6),
+        PlayerColumns(cells: _deltaCells(colors)),
       ],
     );
   }
@@ -217,14 +283,6 @@ class _HistoricalRoundRow extends StatelessWidget {
     }
 
     final declarer = players.firstWhere((p) => p.id == round.declarerId, orElse: () => players.first);
-    final partner = round.partnerId != null
-        ? players.firstWhere((p) => p.id == round.partnerId, orElse: () => players.first)
-        : null;
-
-    final isMiserie = round.contractType == 'Miserie' || round.contractType == 'Open Miserie';
-    final overallSuccess = isMiserie && partner != null
-        ? (round.scoreDeltas[round.declarerId] ?? 0) > 0 && (round.scoreDeltas[round.partnerId] ?? 0) > 0
-        : round.success;
 
     final trumpGlyph = round.trump == 'Hearts'
         ? '♥'
@@ -240,8 +298,6 @@ class _HistoricalRoundRow extends StatelessWidget {
         : (round.trump == 'Clubs' || round.trump == 'Spades')
             ? colors.suitInk
             : colors.muted;
-
-    final contractingLine = partner != null ? '${declarer.name} & ${partner.name}' : declarer.name;
 
     return Row(
       children: [
@@ -261,14 +317,11 @@ class _HistoricalRoundRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
+        // Only the name of the player who chose to play this contract —
+        // the partner and the result/points live in the expandable
+        // content below, revealed on tap.
         Expanded(
-          child: Text(contractingLine, style: WhistlyText.mono(colors.muted, size: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-        const SizedBox(width: 8),
-        WhistlyResultBadge(
-          achieved: overallSuccess,
-          achievedLabel: loc.translate('setup_succeeded'),
-          failedLabel: loc.translate('setup_failed'),
+          child: Text(declarer.name, style: WhistlyText.mono(colors.muted, size: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ],
     );
