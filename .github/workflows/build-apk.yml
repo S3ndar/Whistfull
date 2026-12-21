@@ -57,6 +57,7 @@ jobs:
 
           from google.oauth2 import service_account
           from googleapiclient.discovery import build
+          from googleapiclient.errors import HttpError
           from googleapiclient.http import MediaFileUpload
 
           # `drive.file` (the minimal scope) only sees files the app
@@ -93,8 +94,26 @@ jobs:
               f"build/app/outputs/flutter-apk/app-{build_type}.apk",
               mimetype="application/vnd.android.package-archive",
           )
-          uploaded = drive.files().create(
-              body=metadata, media_body=media, fields="id,webViewLink", supportsAllDrives=True
-          ).execute()
-          print(f"Uploaded to Drive: {uploaded['webViewLink']}")
+          # Service accounts have no personal storage quota and can only
+          # write into a Shared Drive (Google Workspace), not a regular
+          # "My Drive" folder shared via the normal Share dialog, even with
+          # full `drive` scope and read/metadata access to the folder. A
+          # personal Gmail account has no Shared Drive to point this at, so
+          # treat that specific failure as "not set up for uploads yet"
+          # rather than a build failure — the APK is already attached to
+          # this run via actions/upload-artifact above.
+          try:
+              uploaded = drive.files().create(
+                  body=metadata, media_body=media, fields="id,webViewLink", supportsAllDrives=True
+              ).execute()
+              print(f"Uploaded to Drive: {uploaded['webViewLink']}")
+          except HttpError as e:
+              if e.status_code == 403 and "storageQuotaExceeded" in str(e):
+                  print(
+                      "Drive upload skipped: service accounts have no storage quota "
+                      "on a regular My Drive folder (needs a Shared Drive / Workspace). "
+                      "APK is still available via the workflow run's artifact."
+                  )
+              else:
+                  raise
           PY
