@@ -27,6 +27,12 @@ class ActiveGamePage extends StatefulWidget {
 
 class _ActiveGamePageState extends State<ActiveGamePage> {
   late ConfettiController _confettiController;
+  // Which round card (by its position in the displayed, most-recent-first
+  // list) is currently expanded to show its point deltas — at most one at
+  // a time, accordion-style. Index into the *displayed* list, not
+  // game.rounds, so it tracks the tapped row regardless of the reversed
+  // ordering below.
+  int? _expandedRoundIndex;
 
   @override
   void initState() {
@@ -121,6 +127,7 @@ class _ActiveGamePageState extends State<ActiveGamePage> {
           TextButton(
             onPressed: () {
               context.read<GameProvider>().deleteRound(index);
+              setState(() => _expandedRoundIndex = null);
               Navigator.pop(context);
             },
             child: Text(loc.translate('delete').toUpperCase(), style: WhistlyText.eyebrow(colors.accent)),
@@ -272,6 +279,10 @@ class _ActiveGamePageState extends State<ActiveGamePage> {
                           roundNumber: roundNumber,
                           players: players,
                           onDelete: isLast ? () => _confirmDeleteRound(context, game.rounds.length - 1, loc, colors) : null,
+                          expanded: _expandedRoundIndex == index,
+                          onTap: () => setState(() {
+                            _expandedRoundIndex = _expandedRoundIndex == index ? null : index;
+                          }),
                         );
                       },
                     ),
@@ -480,12 +491,11 @@ class _SuitStripWithCounts extends StatelessWidget {
   }
 }
 
-/// ALTERATIONS.md (round 2) E3 — the round row as two stacked bands,
-/// separated by nothing (the divider between round rows is the
-/// existing 1px one from the surrounding `ListView.separated`): a meta
-/// band (what was bid) then a delta band through `PlayerColumns` (what
-/// it cost) — that order reads "here is what was bid" then "here is
-/// what it cost," the order a player asks the questions in.
+/// ALTERATIONS.md (round 2) E3, since updated: the collapsed card now
+/// shows only what was bid (contract + the declarer's name) — tapping it
+/// reveals the result band and the per-player point deltas below, one
+/// card open at a time (accordion state lives in the parent, which is
+/// why `expanded`/`onTap` are passed in rather than tracked here).
 class _RoundRow extends StatelessWidget {
   final Round round;
   final int roundNumber;
@@ -494,8 +504,17 @@ class _RoundRow extends StatelessWidget {
   // where this is built. Renders a small delete affordance on this row
   // only; every earlier round's is null and shows nothing.
   final VoidCallback? onDelete;
+  final bool expanded;
+  final VoidCallback onTap;
 
-  const _RoundRow({required this.round, required this.roundNumber, required this.players, this.onDelete});
+  const _RoundRow({
+    required this.round,
+    required this.roundNumber,
+    required this.players,
+    this.onDelete,
+    required this.expanded,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -507,16 +526,55 @@ class _RoundRow extends StatelessWidget {
     // here would double it and pull this row's columns out of
     // alignment with the header strip's (which has exactly one 22px
     // inset of its own).
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
+            child: _buildMetaBand(loc, colors),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _buildExpandedContent(loc, colors),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExpandedContent(LocalizationProvider loc, AppSemanticColors colors) {
+    if (round.contractType == 'Pass') {
+      return PlayerColumns(cells: _deltaCells(colors));
+    }
+
+    final partner = round.partnerId != null
+        ? players.firstWhere((p) => p.id == round.partnerId, orElse: () => players.first)
+        : null;
+    final isMiserie = round.contractType == 'Miserie' || round.contractType == 'Open Miserie';
+    final overallSuccess = isMiserie && partner != null
+        ? (round.scoreDeltas[round.declarerId] ?? 0) > 0 && (round.scoreDeltas[round.partnerId] ?? 0) > 0
+        : round.success;
+
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
-          child: _buildMetaBand(loc, colors),
+        Align(
+          alignment: Alignment.centerRight,
+          child: WhistlyResultBadge(
+            achieved: overallSuccess,
+            achievedLabel: loc.translate('setup_succeeded'),
+            failedLabel: loc.translate('setup_failed'),
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: PlayerColumns(cells: _deltaCells(colors)),
-        ),
+        const SizedBox(height: 6),
+        PlayerColumns(cells: _deltaCells(colors)),
       ],
     );
   }
@@ -544,14 +602,6 @@ class _RoundRow extends StatelessWidget {
     }
 
     final declarer = players.firstWhere((p) => p.id == round.declarerId, orElse: () => players.first);
-    final partner = round.partnerId != null
-        ? players.firstWhere((p) => p.id == round.partnerId, orElse: () => players.first)
-        : null;
-
-    final isMiserie = round.contractType == 'Miserie' || round.contractType == 'Open Miserie';
-    final overallSuccess = isMiserie && partner != null
-        ? (round.scoreDeltas[round.declarerId] ?? 0) > 0 && (round.scoreDeltas[round.partnerId] ?? 0) > 0
-        : round.success;
 
     final trumpGlyph = round.trump == 'Hearts'
         ? '♥'
@@ -567,8 +617,6 @@ class _RoundRow extends StatelessWidget {
         : (round.trump == 'Clubs' || round.trump == 'Spades')
             ? colors.suitInk
             : colors.muted;
-
-    final contractingLine = partner != null ? '${declarer.name} & ${partner.name}' : declarer.name;
 
     return Row(
       children: [
@@ -588,14 +636,11 @@ class _RoundRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
+        // Only the name of the player who chose to play this contract —
+        // not the partner they drew, and no point/result info here; both
+        // live in the expandable content below.
         Expanded(
-          child: Text(contractingLine, style: WhistlyText.mono(colors.muted, size: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-        const SizedBox(width: 8),
-        WhistlyResultBadge(
-          achieved: overallSuccess,
-          achievedLabel: loc.translate('setup_succeeded'),
-          failedLabel: loc.translate('setup_failed'),
+          child: Text(declarer.name, style: WhistlyText.mono(colors.muted, size: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         if (onDelete != null) _deleteButton(colors),
       ],

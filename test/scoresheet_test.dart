@@ -96,6 +96,17 @@ void main() {
   Finder headerColumns() => find.byType(PlayerColumns).first;
   Finder deltaColumns() => find.byType(PlayerColumns).at(1);
 
+  // The delta band is hidden until its round card is tapped open (the
+  // card accordion added after ALTERATIONS.md E3) — every round row is
+  // wrapped in exactly one InkWell, found here via its AnimatedSize child
+  // (nothing else in the tree uses AnimatedSize), and there is only one
+  // round across these tests, so `.first` is always the one to expand.
+  Future<void> expandFirstRound(WidgetTester tester) async {
+    final roundRow = find.ancestor(of: find.byType(AnimatedSize), matching: find.byType(InkWell)).first;
+    await tester.tap(roundRow);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('1: the header strip renders one column per player, in game.players order', (tester) async {
     await pumpActiveGame(tester);
 
@@ -127,6 +138,7 @@ void main() {
       );
     });
     await pumpActiveGame(tester);
+    await expandFirstRound(tester);
 
     final deltaBand = tester.widget<PlayerColumns>(deltaColumns());
     expect(deltaBand.cells.length, players.length);
@@ -146,6 +158,7 @@ void main() {
       );
     });
     await pumpActiveGame(tester);
+    await expandFirstRound(tester);
 
     final round = gameProvider.activeGame!.rounds.single;
     final gamePlayers = gameProvider.activeGame!.players;
@@ -192,6 +205,7 @@ void main() {
       );
     });
     await pumpActiveGame(tester);
+    await expandFirstRound(tester);
 
     // Both PlayerColumns build an identical children shape: Expanded,
     // VerticalDivider, Expanded, VerticalDivider, ... — compare the
@@ -214,6 +228,7 @@ void main() {
       gameProvider.addPassRound();
     });
     await pumpActiveGame(tester);
+    await expandFirstRound(tester);
 
     final deltaBand = deltaColumns();
     expect(find.descendant(of: deltaBand, matching: find.text('·')), findsNWidgets(players.length));
@@ -232,6 +247,7 @@ void main() {
       );
     });
     await pumpActiveGame(tester);
+    await expandFirstRound(tester);
 
     final round = gameProvider.activeGame!.rounds.single;
     final declarerDelta = round.scoreDeltas['p1']!;
