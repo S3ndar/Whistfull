@@ -10,7 +10,15 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
-      - run: flutter analyze
+      # --no-fatal-infos: as of Flutter 3.50, flutter/material.dart itself
+      # emits a repo-wide deprecated_member_use info (favour
+      # material_ui.dart) on every file that imports it — that alone makes
+      # plain `flutter analyze` exit 1 with zero real errors or warnings.
+      # This flag keeps errors/warnings fatal; only info-level noise is
+      # tolerated. (Not an analysis_options.yaml severity downgrade,
+      # because that would also hide genuinely new deprecations landing
+      # as info elsewhere.)
+      - run: flutter analyze --no-fatal-infos
       # --concurrency=1: the default (one worker per CPU) was observed to
       # intermittently duplicate or silently drop entire test files' results
       # under resource contention. Sequential is still fast for this suite

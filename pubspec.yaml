@@ -33,7 +33,7 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   provider: ^6.1.5+1
@@ -44,13 +44,13 @@ dependencies:
   # 10.x requires Flutter >=3.41.6 / Dart >=3.11.0, and (from 9.0.0) Android
   # Gradle Plugin >=8.12.1 — see android/settings.gradle.kts, bumped to match.
   # PackageInfo.fromPlatform() and .version are unchanged.
-  package_info_plus: ^10.2.1
+  package_info_plus: ^10.2.2
   # 9.x needs Flutter >=3.38.1 / Dart >=3.10.0. The only break touching this
   # codebase is that AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize()
   # is deprecated (not removed) in favour of the *Large* variants — those are a
   # taller ad slot, so switching is a layout/revenue decision, not a rename.
-  google_mobile_ads: ^9.1.0
-  in_app_purchase: ^3.2.0
+  google_mobile_ads: ^9.3.0
+  in_app_purchase: ^3.3.1
 
 dev_dependencies:
   flutter_test:
@@ -77,6 +77,12 @@ dev_dependencies:
   # never the shipped app. Escaping it means migrating to the community fork
   # (hive_ce + hive_ce_generator) and regenerating the adapters — worth doing,
   # but not before release.
+  # UPGRADE.md Phase 3 targeted build_runner 2.17.1 — confirmed via
+  # `flutter pub upgrade` that this pin is the actual wall: build_runner
+  # resolves to 2.4.13 (analyzer 6.4.1) with the constraint set as loose
+  # as `any`, because every build_runner >=2.4.14 needs analyzer >=7.0.0+.
+  # Moving it is Phase 4's job (the hive_ce_generator swap above), not a
+  # pubspec.yaml edit.
   hive_generator: ^2.0.1
   flutter_launcher_icons: ^0.14.1
   flutter_native_splash: ^2.4.1
